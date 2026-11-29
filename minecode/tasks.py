@@ -10,10 +10,20 @@
 import json
 import logging
 
+from django.db import transaction
+from django.utils import timezone
+
 from commoncode.fileutils import delete
 
+# UnusedImport here!
+# But importing the collectors module triggers routes registration
+from minecode import collectors  # NOQA
+from minecode import priority_router
 from minecode.indexing import index_package
+from minecode.management.commands import get_error_message
+from minecode.models import PriorityResourceURI
 from minecode.models import ScannableURI
+from minecode.route import NoRouteAvailable
 
 logger = logging.getLogger(__name__)
 
@@ -111,3 +121,68 @@ def process_scan_results(
     # Clean up after indexing has ended
     delete(scan_results_location)
     delete(scan_summary_location)
+
+
+def process_priority_resource_uri(priority_resource_uri_id):
+    """
+    Collect the package requested by the PriorityResourceURI with id
+    ``priority_resource_uri_id`` and record the processing date and any error
+    on it.
+
+    Do nothing if this request was already processed or is being processed by
+    another job.
+    """
+    with transaction.atomic():
+        priority_resource_uri = (
+            PriorityResourceURI.objects.never_processed()
+            .select_for_update(skip_locked=True)
+            .filter(pk=priority_resource_uri_id)
+            .first()
+        )
+        if not priority_resource_uri:
+            return
+        priority_resource_uri.wip_date = timezone.now()
+        priority_resource_uri.save(update_fields=["wip_date"])
+
+    logger.info(f"Processing {priority_resource_uri}")
+    errors = None
+    try:
+        errors = process_request(priority_resource_uri)
+    except Exception as e:
+        errors = f"Error: Failed to process PriorityResourceURI: {repr(priority_resource_uri)}\n"
+        errors += get_error_message(e)
+    finally:
+        if errors:
+            priority_resource_uri.processing_error = errors
+            logger.error(errors)
+        priority_resource_uri.processed_date = timezone.now()
+        priority_resource_uri.wip_date = None
+        priority_resource_uri.save()
+
+
+def process_request(priority_resource_uri, _priority_router=priority_router):
+    """
+    Collect the package of ``priority_resource_uri`` using the collector
+    registered for its PURL. Return an error message if any.
+    """
+    purl_to_visit = priority_resource_uri.uri
+    source_purl = priority_resource_uri.source_uri
+    addon_pipelines = priority_resource_uri.addon_pipelines
+    priority = priority_resource_uri.priority
+
+    try:
+        kwargs = dict()
+        if source_purl:
+            kwargs["source_purl"] = source_purl
+        if addon_pipelines:
+            kwargs["addon_pipelines"] = addon_pipelines
+        if priority:
+            kwargs["priority"] = priority
+        errors = _priority_router.process(purl_to_visit, **kwargs)
+
+        return errors
+
+    except NoRouteAvailable:
+        error = f"No route available for {purl_to_visit}"
+        logger.error(error)
+        return error
