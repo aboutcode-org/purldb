@@ -52,22 +52,6 @@ services:
       redis:
         condition: service_healthy
 
-  priority_queue:
-    build: .
-    command: python manage.py priority_queue
-    env_file:
-      - docker.env
-    volumes:
-      - .env:/opt/purldb/.env
-      - /etc/purldb/:/etc/purldb/
-    profiles:
-      - priority_queue
-    depends_on:
-      db:
-        condition: service_healthy
-      web:
-        condition: service_started
-
   scheduler:
     build: .
     command: python manage.py run_scheduler

@@ -14,6 +14,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.db import transaction
 from django.utils import timezone
 
 import django_rq
@@ -824,6 +825,7 @@ class PriorityResourceURIManager(models.Manager):
             p.processed_date for p in priority_resource_uris
         ):
             priority_resource_uri = self.create(uri=uri, package_url=uri, **extra_fields)
+            priority_resource_uri.enqueue()
             return priority_resource_uri
 
     def in_progress(self):
@@ -951,6 +953,29 @@ class PriorityResourceURI(BaseURI):
 
     class Meta:
         verbose_name = "Priority Resource URI"
+
+    def enqueue(self):
+        """
+        Process this request in a background RQ job once the current database
+        transaction is committed, so the job always finds the saved request.
+        Process it in the current process instead when ``PURLDB_ASYNC`` is False.
+        """
+        from minecode import tasks
+
+        priority_resource_uri_id = self.pk
+
+        if not settings.PURLDB_ASYNC:
+            transaction.on_commit(
+                lambda: tasks.process_priority_resource_uri(priority_resource_uri_id)
+            )
+            return
+
+        transaction.on_commit(
+            lambda: django_rq.enqueue(
+                tasks.process_priority_resource_uri,
+                priority_resource_uri_id=priority_resource_uri_id,
+            )
+        )
 
     def save(self, *args, **kwargs):
         """Save, adding defaults for computed fields and validating fields."""
