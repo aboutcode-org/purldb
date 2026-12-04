@@ -5,12 +5,6 @@ on:
   schedule:
     # Run weekly
     - cron: '0 0 * * 0'
-  push:
-    branches: # add temporarily for testing on fork
-      - scancode-next-add-inspect-packages-scan
-    tags:
-      - "v*.*.*"
-      - "minecode-pipelines/*"
   pull_request:
     paths:
       - 'setup.cfg'
@@ -38,13 +32,11 @@ jobs:
           persist-credentials: false
 
       - name: Fail on known vulnerabilities
-        uses: aboutcode-org/scancode-action@76777db8400d719de67ba3e465c5881037b45cb9  # v0.1
+        uses: aboutcode-org/scancode-action@e834673d293dfe30d5f1d37898d1ae4b9e52af1a  # v1.0.0
         with:
           pipelines: "inspect_packages:StaticResolver,find_vulnerabilities"
           check-compliance: true
           compliance-fail-on-vulnerabilities: true
-          outputs-archive-name: "purldb-find-vulnerabilities-scan"
-          scancodeio-image: "ghcr.io/aboutcode-org/scancode.io@sha256:c633f971499e59b841a44ce6822f337f6e5a7bc24baccf55c82ed93eb7c433c1"  # v38.1.0
         env:
           VULNERABLECODE_URL: https://public.vulnerablecode.io/
           VULNERABLECODE_API_KEY: ${{ secrets.VULNERABLECODE_API_KEY }}
