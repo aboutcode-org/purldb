@@ -10,6 +10,7 @@
 import json
 import os
 from datetime import datetime
+from datetime import timezone
 from functools import partial
 from unittest import mock
 
@@ -104,6 +105,21 @@ class TestPackageManagers(TestCase):
         mock_response.return_value = {"info": {}}
         results = list(PypiVersionAPI().fetch("django"))
         assert results == []
+
+    def test_pypi_get_latest_date_skips_downloads_without_upload_time(self):
+        downloads = [
+            {"url": "https://files.pythonhosted.org/Django-1.1.3.tar.gz"},
+            {"upload_time_iso_8601": "2010-12-23T05:14:23.509436Z"},
+            {"url": "https://files.pythonhosted.org/Django-1.1.3.wheel"},
+            {"upload_time_iso_8601": "2010-12-23T05:20:23.509436Z"},
+            {"upload_time_iso_8601": None},
+        ]
+        result = PypiVersionAPI().get_latest_date(downloads)
+        assert result == datetime(2010, 12, 23, 5, 20, 23, 509436, tzinfo=timezone.utc)
+
+    def test_pypi_get_latest_date_without_any_upload_time(self):
+        assert PypiVersionAPI().get_latest_date([{}, {"upload_time_iso_8601": ""}]) is None
+        assert PypiVersionAPI().get_latest_date([]) is None
 
     @mock.patch("packagedb.package_managers.get_response")
     def test_ruby_fetch_with_no_release(self, mock_response):
