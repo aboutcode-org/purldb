@@ -6,13 +6,14 @@ on:
     # Run weekly
     - cron: '0 0 * * 0'
   push:
-    tags:
-      - "v*.*.*"
+    branches: # add temporarily for testing on fork
+      - scancode-next-add-docker-scan
   pull_request:
     paths:
       - 'Dockerfile'
       - 'requirements.txt'
       - 'setup.cfg'
+      - 'scancode-config.yml'
       - '.github/workflows/scan-docker-vulnerabilities.yml'
 
 jobs:
@@ -33,15 +34,15 @@ jobs:
       - name: Save Docker image archive for ScanCode.io
         run: |
           mkdir -p scancode-inputs
+          cp scancode-config.yml scancode-inputs/
           docker save purldb:scan -o scancode-inputs/purldb-image.tar
 
       - name: Scan docker image and fail on known vulnerabilities
-        uses: aboutcode-org/scancode-action@76777db8400d719de67ba3e465c5881037b45cb9  # v0.1
+        uses: aboutcode-org/scancode-action@ea7805fbe60870abd80f6fd994645f646476cde5  # v1.1.0
         with:
           pipelines: "analyze_docker_image,find_vulnerabilities"
           check-compliance: true
           compliance-fail-on-vulnerabilities: true
-          outputs-archive-name: "purldb-docker-vulnerabilities-scan"
         env:
           VULNERABLECODE_URL: https://public.vulnerablecode.io/
           VULNERABLECODE_API_KEY: ${{ secrets.VULNERABLECODE_API_KEY }}
