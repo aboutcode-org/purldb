@@ -74,3 +74,29 @@ class SwiftPipelineTests(TestCase):
             commits_tags_file=DATA_DIR / "commits_tags4.txt",
             expected_file=DATA_DIR / "expected4.yaml",
         )
+
+    def test_get_tags_and_commits_uses_the_commit_of_annotated_tags(self):
+        # git ls-remote lists an annotated tag twice: first with the sha of the
+        # tag object, then with a "^{}" suffix and the sha of the commit.
+        git_ls_remote = (
+            "1111111111111111111111111111111111111111\tHEAD\n"
+            "2222222222222222222222222222222222222222\trefs/tags/1.0.0\n"
+            "3333333333333333333333333333333333333333\trefs/tags/1.0.0^{}\n"
+            "4444444444444444444444444444444444444444\trefs/tags/1.1.0\n"
+        )
+        tags_and_commits = get_tags_and_commits_from_git_output(git_ls_remote)
+        assert tags_and_commits == [
+            ("HEAD", "1111111111111111111111111111111111111111"),
+            ("1.0.0", "3333333333333333333333333333333333333333"),
+            ("1.1.0", "4444444444444444444444444444444444444444"),
+        ]
+
+        _base_purl, generated_purls, _ = generate_package_urls(
+            package_repo_url="https://github.com/example/example.git",
+            tags_and_commits=tags_and_commits,
+            logger=logger,
+        )
+        assert generated_purls == [
+            "pkg:swift/github.com/example/example@1.0.0",
+            "pkg:swift/github.com/example/example@1.1.0",
+        ]

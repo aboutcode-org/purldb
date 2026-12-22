@@ -560,8 +560,13 @@ def is_url_with_usable_content(url):
 
 def get_tags_and_commits_from_git_output(git_ls_remote):
     """
-    Yield tuples of (tag, commit), given a git ls-remote output
+    Yield tuples of (tag, commit), given a git ls-remote output.
+
+    git ls-remote lists an annotated tag twice: once with the sha of the tag
+    object, and once with a "^{}" suffix and the sha of the commit the tag
+    points to. Use the commit sha for these tags.
     """
+    commits_by_tag = {}
     for line in git_ls_remote.split("\n"):
         # line: kjwfgeklngelkfjofjeo123   refs/tags/1.2.3
         line_segments = line.split("\t")
@@ -569,7 +574,11 @@ def get_tags_and_commits_from_git_output(git_ls_remote):
         if len(line_segments) > 1 and line_segments[1].startswith("refs/tags/"):
             commit = line_segments[0]
             tag = line_segments[1].replace("refs/tags/", "")
-            yield tag, commit
+            if tag.endswith("^{}"):
+                commits_by_tag[tag[:-3]] = commit
+            else:
+                commits_by_tag.setdefault(tag, commit)
+    yield from commits_by_tag.items()
 
 
 def get_tag_and_commit(version, tags_and_commits):
