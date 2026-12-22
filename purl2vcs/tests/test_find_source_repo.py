@@ -24,6 +24,7 @@ from purl2vcs.find_source_repo import (
     get_source_urls_from_package_data_and_resources,
     get_tag_and_commit,
     get_tags_and_commits,
+    get_tags_and_commits_from_git_output,
     get_urls_from_package_data,
     get_urls_from_package_resources,
 )
@@ -279,7 +280,21 @@ class TestFindSourceRepo(TestCase):
                     assert get_tag_and_commit(
                         version="9.35",
                         tags_and_commits=tags_and_commits,
-                    ) == ("9.35", "fdc8117af75b192e3f8afcc0119c904b02686af8")
+                    ) == ("9.35", "4250aa0f4f635216eef4930529a51abbebb6049c")
+
+    def test_get_tags_and_commits_from_git_output_uses_the_commit_of_annotated_tags(self):
+        # git ls-remote lists an annotated tag twice: first with the sha of the
+        # tag object, then with a "^{}" suffix and the sha of the commit.
+        git_ls_remote = (
+            "1111111111111111111111111111111111111111\tHEAD\n"
+            "2222222222222222222222222222222222222222\trefs/tags/v1.0.0\n"
+            "3333333333333333333333333333333333333333\trefs/tags/v1.0.0^{}\n"
+            "4444444444444444444444444444444444444444\trefs/tags/v1.1.0\n"
+        )
+        assert list(get_tags_and_commits_from_git_output(git_ls_remote)) == [
+            ("v1.0.0", "3333333333333333333333333333333333333333"),
+            ("v1.1.0", "4444444444444444444444444444444444444444"),
+        ]
 
     def test_get_source_repo_versionless(self):
         package = Package.objects.create(
@@ -310,7 +325,7 @@ class TestFindSourceRepo(TestCase):
                     namespace="connect2id",
                     name="oauth-2.0-sdk-with-openid-connect-extensions",
                     version="9.36",
-                    qualifiers={"commit": "e86fb3431972d302fcb615aca0baed4d8ab89791"},
+                    qualifiers={"commit": "b10a6aca544311c98470d7a113fd4d7478b470c5"},
                     subpath=None,
                 )
 
@@ -331,5 +346,5 @@ class TestFindSourceRepo(TestCase):
             data={"package_url": str(self.package_without_resources_and_package_data)},
             follow=True,
         )
-        expected = "pkg:bitbucket/connect2id/oauth-2.0-sdk-with-openid-connect-extensions@9.36?commit=e86fb3431972d302fcb615aca0baed4d8ab89791"
+        expected = "pkg:bitbucket/connect2id/oauth-2.0-sdk-with-openid-connect-extensions@9.36?commit=b10a6aca544311c98470d7a113fd4d7478b470c5"
         self.assertEqual(expected, response.data["git_repo"])
