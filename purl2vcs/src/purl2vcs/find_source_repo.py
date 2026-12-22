@@ -332,8 +332,8 @@ def get_source_repo(package: Package) -> PackageURL:
     )
     if source_purl_with_tag:
         return source_purl_with_tag
-
-
+ 
+    
 def get_repo_urls(package: Package) -> Generator[str, None, None]:
     """
     Return the URL of the source repository of a package
