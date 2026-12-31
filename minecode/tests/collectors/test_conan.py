@@ -105,3 +105,13 @@ class ConanPriorityQueueTests(JsonBasedTesting, TestCase):
 
         self.assertEqual(package.purl, str(self.package_url1))
         self.assertEqual(package.download_url, expected_zlib_download_url)
+
+    @patch("requests.get")
+    def test_map_conan_package_returns_error_for_missing_version(self, mock_get):
+        mock_get.return_value.content = self.zlib_config_contents.encode()
+        package_url = PackageURL.from_string("pkg:conan/zlib@0.0.0")
+
+        error = conan.map_conan_package(package_url, ("test_pipelines"))
+
+        self.assertEqual(error, f"Package does not exist on conan central: {package_url}")
+        self.assertEqual(packagedb.models.Package.objects.count(), 0)
