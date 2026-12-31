@@ -104,12 +104,12 @@ def map_conan_package(package_url, pipelines, priority=0):
         version=package_url.version,
     )
 
-    download_url, sha256 = get_download_info(conandata, package_url.version)
-
     if not conanfile:
         error = f"Package does not exist on conan central: {package_url}"
         logger.error(error)
         return error
+
+    download_url, sha256 = get_download_info(conandata, package_url.version)
     if not download_url:
         error = f"Package download_url does not exist on conan central: {package_url}"
         logger.error(error)
