@@ -103,6 +103,46 @@ class ModelUtilsTestCase(MiningTestCase, JsonBasedTesting):
         )
 
 
+class ModelUtilsGenericOverrideTestCase(MiningTestCase, JsonBasedTesting):
+    BASE_DIR = os.path.join(os.path.dirname(__file__), "testfiles")
+
+    def setUp(self):
+        from packagedcode.models import PackageData
+
+        self.scanned_package = PackageData(
+            type="generic",
+            namespace="madeup",
+            name="incorrect",
+            version="2.5.1",
+            download_url="https://repo1.maven.org/maven2/org/apache/pulsar/pulsar/2.5.1/pulsar-2.5.1.jar",
+        )
+
+
+    def test_merge_or_create_package_merge_package(self):
+        package = Package.objects.create(
+            type="maven",
+            namespace="org.apache.pulsar",
+            name="pulsar",
+            version="2.5.1",
+            download_url="https://repo1.maven.org/maven2/org/apache/pulsar/pulsar/2.5.1/pulsar-2.5.1.jar",
+        )
+        before_merge_loc = self.get_test_loc("model_utils/before_merge.json")
+        self.check_expected_results(
+            package.to_dict(),
+            before_merge_loc,
+            fields_to_remove=["package_sets"],
+            regen=FIXTURES_REGEN,
+        )
+        package, created, merged, map_error = merge_or_create_package(
+            self.scanned_package, visit_level=50
+        )
+        self.assertEqual(1, Package.objects.all().count())
+        self.assertEqual(False, created)
+        self.assertEqual(False, merged)
+        self.assertIn("Existing package and latest scanned package have different PURL", map_error)
+        self.assertEqual("pkg:maven/org.apache.pulsar/pulsar@2.5.1", Package.objects.all().first().purl)
+
+
 class UpdateORCreateResourceTest(TransactionTestCase):
     def setUp(self):
         self.package = Package.objects.create(download_url="test-pkg.com")

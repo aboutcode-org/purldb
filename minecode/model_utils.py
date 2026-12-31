@@ -281,6 +281,8 @@ def merge_or_create_package(scanned_package, visit_level, override=False, filena
         # Here we have a pre-existing package that we are updating.
         # Based on the mining levels, we replace or merge fields
         # differently
+        if (stored_package.type, stored_package.namespace, stored_package.name) != (scanned_package.type, scanned_package.namespace, scanned_package.name):
+            return None, False, False, map_error + "Existing package and latest scanned package have different PURL"
 
         existing_level = stored_package.mining_level
 
