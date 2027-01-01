@@ -164,7 +164,7 @@ def get_tags_and_commits_from_git_output(git_ls_remote):
             line_segments[1].startswith("refs/tags/") or line_segments[1] == "HEAD"
         ):
             commit = line_segments[0]
-            tag = line_segments[1].replace("refs/tags/", "")
+            tag = line_segments[1].replace("refs/tags/", "", 1)
             if tag.endswith("^{}"):
                 commits_by_tag[tag[:-3]] = commit
             else:

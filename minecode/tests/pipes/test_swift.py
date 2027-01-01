@@ -75,6 +75,13 @@ class SwiftPipelineTests(TestCase):
             expected_file=DATA_DIR / "expected4.yaml",
         )
 
+    def test_get_tags_and_commits_preserves_embedded_tag_prefix(self):
+        commit = "1" * 40
+        output = f"{commit}\trefs/tags/release/refs/tags/v1\n"
+        assert list(get_tags_and_commits_from_git_output(output)) == [
+            ("release/refs/tags/v1", commit),
+        ]
+
     def test_get_tags_and_commits_uses_the_commit_of_annotated_tags(self):
         # git ls-remote lists an annotated tag twice: first with the sha of the
         # tag object, then with a "^{}" suffix and the sha of the commit.
