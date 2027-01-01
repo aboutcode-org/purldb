@@ -14,6 +14,7 @@ from packageurl import PackageURL
 from rest_framework.exceptions import ValidationError
 from rest_framework.serializers import BooleanField
 from rest_framework.serializers import CharField
+from rest_framework.serializers import ChoiceField
 from rest_framework.serializers import DateTimeField
 from rest_framework.serializers import FloatField
 from rest_framework.serializers import HyperlinkedIdentityField
@@ -29,6 +30,7 @@ from rest_framework.serializers import SerializerMethodField
 from packagedb.models import DependentPackage
 from packagedb.models import Package
 from packagedb.models import PackageActivity
+from packagedb.models import PackageContentType
 from packagedb.models import PackageHealthMetrics
 from packagedb.models import PackageSet
 from packagedb.models import PackageWatch
@@ -451,7 +453,7 @@ class PackageVersSerializer(Serializer):
 
 class PackageUpdateSerializer(Serializer):
     purl = CharField(required=True)
-    content_type = CharField(required=True)
+    content_type = ChoiceField(choices=PackageContentType.names, required=True)
 
 
 class UpdatePackagesSerializer(Serializer):
