@@ -1436,6 +1436,30 @@ class PackageUpdateSetTestCase(TestCase):
 
         self.assertAlmostEqual(expected, response.data)
 
+    def test_api_purl_validation_invalid_content_type(self):
+        data = {
+            "purls": [{"purl": "pkg:npm/jammy@1.1.9", "content_type": "INVALID"}],
+        }
+        response = self.client.post(
+            "/api/update_packages/", data=data, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("errors", response.data)
+        self.assertIn("purls", response.data["errors"])
+        self.assertIn("content_type", response.data["errors"]["purls"][0])
+
+    def test_api_purl_validation_lowercase_content_type(self):
+        data = {
+            "purls": [{"purl": "pkg:npm/jammy@1.1.9", "content_type": "curation"}],
+        }
+        response = self.client.post(
+            "/api/update_packages/", data=data, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("errors", response.data)
+        self.assertIn("purls", response.data["errors"])
+        self.assertIn("content_type", response.data["errors"]["purls"][0])
+
 
 class PurlValidateApiTestCase(TestCase):
     def setUp(self):
