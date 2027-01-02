@@ -598,6 +598,7 @@ def write_package_health_metrics(package, project_extra_data=None):
 def _parse_health_datetime(value):
     """Parse an ISO datetime from scan extra_data, or return None."""
     from datetime import datetime
+    from datetime import timezone as datetime_timezone
 
     from django.utils.dateparse import parse_datetime
 
@@ -605,7 +606,7 @@ def _parse_health_datetime(value):
         return None
     if isinstance(value, datetime):
         if timezone.is_naive(value):
-            return timezone.make_aware(value, timezone.utc)
+            return timezone.make_aware(value, datetime_timezone.utc)
         return value
     try:
         parsed = parse_datetime(str(value))
@@ -614,7 +615,7 @@ def _parse_health_datetime(value):
     if parsed is None:
         return None
     if timezone.is_naive(parsed):
-        return timezone.make_aware(parsed, timezone.utc)
+        return timezone.make_aware(parsed, datetime_timezone.utc)
     return parsed
 
 
